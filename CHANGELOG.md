@@ -5,6 +5,11 @@ and [semantic versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The README, which is the PyPI page, no longer names a version, says Graphviz's
+  `dot` must be installed, and describes the TOML config and `init-site`.
+
 ## [0.3.1] - 2026-12-26
 
 ### Fixed
