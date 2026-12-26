@@ -5,6 +5,12 @@ and [semantic versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `draw` and `init-site` pages colour their diagrams by phase again; every node
+  was grey, because the stylesheet scopes its colours to a wrapper the page
+  never put the diagrams in.
+
 ## [0.3.0] - 2026-10-04
 
 ### Added

@@ -9,9 +9,12 @@ there is something of yours to reveal.
 from __future__ import annotations
 
 import re
+from html.parser import HTMLParser
+
+import pytest
 
 from hook_atlas import config
-from hook_atlas.render import page
+from hook_atlas.render import css, page
 
 
 def impl(plugin, module, hook, **flags):
@@ -133,3 +136,58 @@ def test_the_page_says_what_produced_it():
 
     assert "myapp --go" in html
     assert "1.6.0" in html
+
+
+class _Ancestry(HTMLParser):
+    """For every element carrying a class, the classes of everything around it.
+
+    Only nesting matters here, so void elements are skipped rather than pushed:
+    a `<meta>` with no closing tag would otherwise leave the stack one deep.
+    """
+
+    VOID = {"meta", "link", "br", "img", "input", "hr", "col", "wbr"}
+
+    def __init__(self):
+        super().__init__()
+        self.stack: list[tuple[str, set[str]]] = []
+        self.seen: list[tuple[set[str], set[str]]] = []
+
+    def handle_starttag(self, tag, attrs):
+        classes = set((dict(attrs).get("class") or "").split())
+        around = set().union(*(c for _, c in self.stack))
+        self.seen.append((classes, around))
+        if tag not in self.VOID:
+            self.stack.append((tag, classes))
+
+    def handle_startendtag(self, tag, attrs):
+        classes = set((dict(attrs).get("class") or "").split())
+        self.seen.append((classes, set().union(*(c for _, c in self.stack))))
+
+    def handle_endtag(self, tag):
+        while self.stack:
+            if self.stack.pop()[0] == tag:
+                break
+
+
+@pytest.mark.parametrize("standalone", [True, False], ids=["html", "fragment"])
+def test_the_stylesheet_reaches_the_diagrams_it_colours(standalone):
+    """Every coloured node must sit inside the element the colour rules start from.
+
+    `draw` shipped a page whose diagrams were all grey: the stylesheet scopes
+    its colours to a container the page never wrapped them in, so every
+    selector matched nothing. The site wraps its own diagrams, which is why it
+    looked right and nothing failed. The container is read from the stylesheet,
+    so the two cannot drift apart again.
+    """
+    sheet = css.stylesheet(["setup", "run"])
+    containers = set(re.findall(r"^\.([\w-]+) \.ha-setup\.ha-shade-0 polygon", sheet, re.M))
+    assert len(containers) == 1, f"expected one colouring container, found {containers}"
+    [container] = containers
+
+    parser = _Ancestry()
+    parser.feed(page.render(trace(), described(), standalone=standalone))
+    coloured = [(classes, around) for classes, around in parser.seen if "ha-node" in classes]
+
+    assert coloured, "the page drew no nodes, so this would prove nothing"
+    stranded = [sorted(classes) for classes, around in coloured if container not in around]
+    assert not stranded, f"{len(stranded)} nodes outside .{container}: {stranded[:3]}"
