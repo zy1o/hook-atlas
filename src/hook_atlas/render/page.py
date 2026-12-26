@@ -45,6 +45,10 @@ def render(
         variants = flow.phase_variants(analysis.phase_subtrees(trace, phase))
         nodes = flow.fold_repetitive(variants[0].flow) if variants else []
         svg = dot.render_inline_svg(nodes, hookspecs, links=described.links, phase=phase.key)
+        # the stylesheet scopes every colour to .ha-diagram; without the wrapper
+        # each rule matches nothing and the whole page draws grey, which is how
+        # this shipped
+        svg = f'<div class="ha-diagram">\n{svg}\n</div>'
         heading = f"<h2>{html.escape(phase.title)}</h2>" if len(phases) > 1 else ""
         description = f"<p>{html.escape(phase.description)}</p>" if phase.description else ""
         sections.append(f"{heading}\n{description}\n{svg}")
