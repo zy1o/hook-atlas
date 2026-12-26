@@ -98,7 +98,14 @@ def test_styling_hooks_are_present_for_css_theming(nodes):
 
     assert 'class="node' in svg
     assert 'class="edge' in svg
-    assert 'fill="transparent"' in svg or "transparent" in svg
+
+    # Clusters must carry no fill of their own, so the stylesheet decides it.
+    # How Graphviz spells "no fill" is its business: 2.43 writes "transparent",
+    # 14 writes "none". Asserting the literal broke CI the day ubuntu-latest
+    # moved to 26.04, with no change to anything a reader could see.
+    cluster_fills = re.findall(r'class="cluster[^"]*">.*?<path fill="([^"]*)"', svg, re.S)
+    assert cluster_fills, "no clusters drawn, so this would prove nothing"
+    assert set(cluster_fills) <= {"transparent", "none"}, cluster_fills
 
 
 def test_a_subtitle_separator_survives_escaping():
