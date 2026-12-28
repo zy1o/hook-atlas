@@ -10,11 +10,11 @@ documentation. This library captures them from a real run and draws the result.
 
 ## Status
 
-First release, `0.1.0`. Early but not raw: the library and its
-`trace`/`draw`/`check` commands work, and CI runs them against
+Early but not raw: the library and its commands work, and CI runs them against
 tox, datasette, devpi-client and pytest on every change - including tracing
 pytest while it runs datasette's own test suite - so "it works on things nobody
-described to it" is checked rather than hoped for.
+described to it" is checked rather than hoped for. What changed in each release
+is in the [changelog](https://github.com/zy1o/hook-atlas/blob/main/CHANGELOG.md).
 
 Expect the interfaces to move while the version starts with a zero. What is
 unlikely to move is the trace format and the shape of a config, both of which
@@ -27,7 +27,7 @@ something else already depends on. The first consumer is
 Three commands. Nothing to configure, and nothing to set up first.
 
 ```bash
-pip install hook-atlas
+pip install hook-atlas     # plus Graphviz: apt/brew install graphviz
 
 # 1. run whatever you normally run, with the tracer watching
 hook-atlas trace -- pytest -q tests/
@@ -42,6 +42,9 @@ That is the whole thing. Step 1 writes `hook-atlas-trace.json` beside you and
 prints where; step 2 turns it into a standalone `hook-flow.html` — the diagram,
 every hook with the plugins behind it, and a filter for the application's own —
 with no site, server or stylesheet needed.
+
+Graphviz is the one thing pip cannot install for you: the `graphviz` package is
+bindings, and drawing needs its `dot` binary on your path.
 
 For the page with phases separated and hooks linked to their documentation, add
 a config and keep going: [An atlas for your own
@@ -65,6 +68,10 @@ arrives at tox whole.
 hook-atlas trace -o run.json -- pytest -q   # name the trace
 hook-atlas draw run.json -o flow.svg        # bare SVG instead of a page
 hook-atlas check run.json                   # is the trace sound?
+
+hook-atlas config --example pytest > atlas.toml   # a config to start from
+hook-atlas draw --config atlas.toml               # phases, links, your plugins
+hook-atlas init-site hook-flow --command "pytest -q tests/"   # an mkdocs site
 ```
 
 `check` is worth running if something looks wrong: it reports a tracer that lost
@@ -82,9 +89,9 @@ Hooks render unlinked unless the application's documentation is described to the
 tool, because a guessed URL is a dead link.
 
 If you want the run sliced into named phases with hooks linked to their
-documentation, that is what a wrapper supplies -
-[pytest-hook-atlas](https://github.com/zy1o/pytest-hook-atlas) does it for
-pytest, in about a hundred lines of configuration.
+documentation, that is what a config supplies. For pytest there is one ready
+made - `hook-atlas config --example pytest` prints it - and it is the same one
+behind [the atlas of pytest's hooks](https://zy1o.github.io/pytest-hook-atlas/).
 
 ### If nothing gets traced
 
@@ -162,10 +169,11 @@ Nothing is required. With no configuration an application's whole run is drawn
 as a single flow, hooks render unlinked, and phases are not mentioned — which is
 the honest output for an application nobody has described.
 
-Describing one means supplying `Phase` objects to slice the run into diagrams,
-and a `DocLinks` saying where its hook documentation lives. pytest's four phases
-— startup, collection, the run-test protocol, session finish — live in
-`pytest-hook-atlas`, not here.
+Describing one is a TOML file passed with `--config`: the phases that slice the
+run into diagrams, and where the application's hook documentation lives.
+pytest's - startup, collection, the run-test protocol, session finish - ships as
+an example to copy from. [Describing an
+application](https://zy1o.github.io/hook-atlas/configuring/) has the format.
 
 ## Licence
 
